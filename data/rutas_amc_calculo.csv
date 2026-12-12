@@ -1,0 +1,23 @@
+codigo,nombre,empresa,corredor,longitud_km,velocidad_kmh,intervalo_ida_min,intervalo_vuelta_min,holgura,tiempo_viaje_min,tiempo_ida_min,tiempo_ciclo_min,flujo_medio_vehh,intervalo_medio_min,flota_requerida,diferencia_sentidos_pct,asimetrica
+R01,"Atalaya (Comuneros) - Centro - El Escobal","Trasan S.A.","Atalaya - Centro - Escobal",24.6,15.2,5,8,0.1,97.11,48.55,106.82,9.75,6.15,17.36,60,SI
+R02,"Motilones - Av. Libertadores - San Mateo","Corta Distancia S.A.","Atalaya - San Mateo",22.8,15.6,6,10,0.1,87.69,43.85,96.46,8,7.5,12.86,66.7,SI
+R03,"La Libertad - Av. Cero - Aeropuerto Camilo Daza","Trans Tonchalá S.A.","La Libertad - Aeropuerto",26.4,16.4,6,6,0.1,96.59,48.29,106.24,10,6,17.71,0,NO
+R04,"Los Patios (Kilómetro 8) - Centro","TransGuasimales S.A.","Autopista Los Patios",21,17.5,4,7,0.1,72,36,79.2,11.79,5.09,15.56,75,SI
+R05,"Villa del Rosario (La Parada) - Centro","Petrólea S.A.","Autopista Internacional",23.2,16.8,5,9,0.1,82.86,41.43,91.14,9.33,6.43,14.18,80,SI
+R06,"El Zulia - Astilleros - Terminal Cúcuta","TransOntiveros S.A.","Vía El Zulia",29.4,18.6,10,12,0.1,94.84,47.42,104.32,5.5,10.91,9.56,20,NO
+R07,"Belén - Antonia Santos - Centro","Cooptranscúcuta","Suroccidente - Centro",17.8,14.1,7,11,0.1,75.74,37.87,83.32,7.01,8.56,9.74,57.1,SI
+R08,"Guaimaral - UFPS - Centro - Caobos","TransCatatumbo","Anillo Urbano UFPS",16.4,15.8,6,6,0.1,62.28,31.14,68.51,10,6,11.42,0,NO
+R09,"Boconó - San Luis - Puente Benito Hernández","Cootranspam","Corredor Oriental",19.6,16.2,8,13,0.1,72.59,36.3,79.85,6.06,9.9,8.06,62.5,SI
+R10,"Juan Atalaya (Claret) - Diagonal Santander - Hospital","TransPamplonita","Atalaya - Hospital",20.4,14.9,5,8,0.1,82.15,41.07,90.36,9.75,6.15,14.68,60,SI
+R11,"Pinar del Río - Los Patios - Unicentro","TransNorte AMC","Metropolitana Sur",24,17.2,7,11,0.1,83.72,41.86,92.09,7.01,8.56,10.76,57.1,SI
+R12,"Doña Nidia - Ciudadela Atalaya - Cenabastos","Trasan S.A.","Atalaya - Cenabastos",25.2,15.1,6,10,0.1,100.13,50.07,110.15,8,7.5,14.69,66.7,SI
+R13,"Torcoroma - San Rafael - Terminal","Corta Distancia S.A.","Libertad - Terminal",18.5,14.8,8,8,0.1,75,37.5,82.5,7.5,8,10.31,0,NO
+R14,"Villa Silvania - Anillo Vial - Centro","TransGuasimales S.A.","Anillo Vial Occidental",27,17.9,9,14,0.1,90.5,45.25,99.55,5.48,10.96,9.09,55.6,SI
+R15,"Prados del Este - Ventura Plaza - Centro","Trans Tonchalá S.A.","Oriente - Centro",15.2,15.4,7,7,0.1,59.22,29.61,65.14,8.57,7,9.31,0,NO
+R16,"Lomitas - Villa del Rosario - Terminal","Petrólea S.A.","Villa del Rosario",25.8,16.7,8,12,0.1,92.69,46.35,101.96,6.25,9.6,10.62,50,NO
+R17,"La Ermita - Cundinamarca - Centro","Cooptranscúcuta","Occidente - Centro",16.9,13.9,8,9,0.1,72.95,36.47,80.24,7.08,8.47,9.47,12.5,NO
+R18,"Aeropuerto - Sevilla - Av. Gran Colombia","TransCatatumbo","Norte - Centro",19.2,16.1,7,11,0.1,71.55,35.78,78.71,7.01,8.56,9.2,57.1,SI
+R19,"Tasajero - San Martín - Mercado","Cootranspam","Suroriente - Mercado",18,15,6,9,0.1,72,36,79.2,8.33,7.2,11,50,NO
+R20,"Patios Centro - Vía Boconó - San Mateo","TransNorte AMC","Patios - Boconó",22.4,16.8,9,10,0.1,80,40,88,6.33,9.47,9.29,11.1,NO
+R21,"El Salado - Trigal del Norte - Centro","TransOntiveros S.A.","Noroccidente",21.6,15.9,8,13,0.1,81.51,40.75,89.66,6.06,9.9,9.05,62.5,SI
+R22,"Agua Clara (Tramo Urbano) - Cenabastos - Centro","TransPamplonita","Norte - Cenabastos",26,17.6,12,12,0.1,88.64,44.32,97.5,5,12,8.13,0,NO

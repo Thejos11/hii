@@ -1,0 +1,12 @@
+node_modules/
+data/motiruta.db
+data/motiruta.db-wal
+data/motiruta.db-shm
+.env
+.env.*
+!.env.example
+coverage/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

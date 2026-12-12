@@ -1,0 +1,16 @@
+{
+  "name": "motiruta",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MotiRuta — Control y seguimiento de rutas de busetas por intervalo para Cúcuta y el Área Metropolitana (AMC)",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "calc": "node scripts/calculo_rutas_amc.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

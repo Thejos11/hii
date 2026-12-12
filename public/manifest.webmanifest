@@ -1,0 +1,18 @@
+{
+  "name": "MotiRuta — Control de Busetas AMC",
+  "short_name": "MotiRuta",
+  "description": "Control de intervalos, planilla digital sin conexión, mapa en vivo y analítica de rutas para Cúcuta y su Área Metropolitana.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1320",
+  "theme_color": "#0f766e",
+  "lang": "es-CO",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,147 +1,144 @@
 # MotiRuta
 
-Aplicación para el control y seguimiento de rutas de busetas en Cúcuta y su Área Metropolitana (AMC). Está pensada para quienes llevan las planillas en los puntos de control: registrar el paso de cada buseta, medir el intervalo entre vehículos y detectar a tiempo retrasos o busetas que van pegadas.
+Aplicación para el control y seguimiento de rutas de busetas en Cúcuta y su Área Metropolitana (AMC). Está pensada para quienes llevan la planilla en los puntos de control: registrar el paso de cada buseta, medir el intervalo entre vehículos y detectar a tiempo retrasos o busetas que van pegadas.
 
-> **Estado:** en diseño. Este repositorio reúne la documentación, los datos base y el plan de desarrollo.
+> **Estado:** prototipo funcional. Los datos de rutas incluidos son de demostración y no reemplazan los datos oficiales del AMC.
 
 ---
 
-## Problema
-
-Hoy el planillero registra a mano las horas de salida y de paso de cada buseta. Eso trae varios problemas:
-
-- Registros lentos y propensos a error.
-- Dificultad para saber si el servicio mantiene el intervalo esperado.
-- Poca información sobre dónde va cada vehículo.
-- Más carga de trabajo cuando varias busetas comparten ruta.
-
-## Qué hace MotiRuta
+## Qué incluye
 
 | Función | Descripción |
 |---|---|
-| Registro de pasos | Un toque por buseta en cada punto de control, con hora automática. |
-| Intervalo entre busetas | Calcula el tiempo respecto al vehículo anterior en el mismo punto. |
-| Semáforo de servicio | Verde, amarillo o rojo según el intervalo objetivo de la ruta. |
-| Planilla digital | Guarda salidas, pasos y novedades por día, ruta y vehículo. |
-| Modo sin conexión | Funciona sin señal y sincroniza después. |
-| Ubicación aproximada | Posición por GPS del celular y hora estimada al siguiente punto (fase 3). |
-| Reportes | Puntualidad, rachas de busetas juntas y tiempos reales por tramo (fase 4). |
-
-### Un detalle importante de diseño
-
-El sistema de busetas de Cúcuta opera por **intervalos entre vehículos**, no por horarios fijos en cada paradero. Por eso MotiRuta mide el intervalo real contra un intervalo objetivo, y no solo la puntualidad frente a un horario. En el 38 % de las rutas con datos (35 de 93), el intervalo de ida y el de vuelta difieren en más de 50 %, así que el sistema no asume sentidos simétricos.
+| Registro de pasos | Registro en un toque por buseta y punto de control, con hora oficial del servidor. |
+| Intervalo entre busetas | Tiempo transcurrido respecto al vehículo anterior en el mismo punto y sentido. |
+| Semáforo de servicio | Clasifica cada paso como `BIEN`, `MUY_JUNTO`, `HUECO` o `SIN_REFERENCIA`. |
+| Planilla digital | Agrupa pasos por punto de control y jornada (fecha de Bogotá). |
+| Modo sin conexión | Guarda pasos en IndexedDB y los sincroniza en lote cuando vuelve la señal. |
+| Despacho de viajes | Registra salidas y calcula ETA al siguiente punto de control. |
+| Mapa y GPS | Posición simulada o reportada por el conductor (no usa mapas externos). |
+| Reportes y GTFS | Cumplimiento de intervalo, novedades, auditoría y exportación GTFS/CSV. |
+| Autenticación | Inicio de sesión con contraseña (scrypt) y tokens de sesión opacos de 12 horas. |
 
 ---
 
-## Datos base
+## Requisitos
 
-El diagnóstico oficial del AMC (Etapa II del Plan de Movilidad Sostenible y Segura) publica longitud, velocidad e intervalos por ruta. Con esos datos se calcularon tiempos de recorrido, tiempos de ciclo y flota requerida.
+- **Node.js 22.13 o superior** (probado con Node 24.19). Se usa `node:sqlite`, estable desde Node 24.2 y disponible sin banderas desde 22.13.
+- No requiere instalar dependencias: el proyecto usa solo módulos nativos de Node.
 
-- 93 rutas con datos de la Tabla 5-18.
-- 114 rutas autorizadas, 11 empresas y 2.013 vehículos autorizados (Tablas 5-6 y 5-9).
-- Velocidad media oficial de 16,11 km/h. La calculada con estos datos es 15,98 km/h.
+## Arranque
 
-**Advertencia de vigencia:** los datos son de hacia 2022. Hubo reestructuraciones posteriores y existe una Resolución 066 de 2026 cuyo texto aún no se ha obtenido. Hay que refrescar los datos con el AMC antes de usar la aplicación en producción.
-
-Archivos previstos:
-
-```
-data/
-  rutas_amc_calculo.csv    # 93 rutas con tiempos, ciclo, intervalo y flota calculados
-scripts/
-  calculo_rutas_amc.py     # script de cálculo (la holgura de terminales es un parámetro)
+```bash
+npm start
 ```
 
-### Fórmulas
+Por defecto el servidor escucha en `http://127.0.0.1:3000` y crea la base de datos en `data/motiruta.db`.
 
-| Magnitud | Fórmula |
-|---|---|
-| Tiempo de viaje ida y vuelta | `T = L / V × 60` (minutos) |
-| Tiempo de un sentido | `T_ida ≈ T / 2` |
-| Tiempo de ciclo | `C = T × (1 + h)`, con h = holgura en terminales (10 % por defecto) |
-| Flujo medio | `q = (60/i_ida + 60/i_vuelta) / 2` (vehículos por hora) |
-| Intervalo medio | `H = 60 / q` (minutos) |
-| Flota requerida en pico | `N = C / H` |
-| Hora esperada en un punto de control | `t = d / V × 60`, con d en km desde el origen |
+### Variables de entorno
 
-Supuestos: "longitud total" es ida más vuelta; la holgura del 10 % es un parámetro; las velocidades son medias de recorrido y no distinguen franjas horarias.
-
-### Reglas iniciales de servicio
-
-Los umbrales son un punto de partida y deben calibrarse con los planilleros.
-
-| Regla | Condición | Valor inicial |
+| Variable | Valor por defecto | Uso |
 |---|---|---|
-| Busetas juntas | `h < 0,5 × H objetivo` | 50 % |
-| Hueco en el servicio | `h > 1,5 × H objetivo` | 150 % |
-| Próxima salida sugerida | `t_salida_anterior + H objetivo` | automática |
-| Recalibración de velocidad | media móvil de las últimas N pasadas por tramo y franja | N = 20 |
+| `PORT` | `3000` | Puerto HTTP. |
+| `MOTIRUTA_HOST` | `127.0.0.1` | Interfaz de escucha. Usa `0.0.0.0` solo detrás de un proxy/red confiable. |
+| `MOTIRUTA_DB_PATH` | `data/motiruta.db` | Ruta de la base SQLite. |
+| `MOTIRUTA_DEMO_PASSWORD` | `demo1234` | Contraseña asignada a las cuentas demo al sembrar la base. |
+| `MOTIRUTA_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Lista separada por comas de orígenes CORS permitidos. |
+
+### Cuentas demo
+
+| Usuario | Rol |
+|---|---|
+| `planillero.atalaya` | Planillero |
+| `despachador.centro` | Despachador |
+| `coord.amc` | Coordinador AMC (acceso a todas las empresas) |
+
+Contraseña: `demo1234` (o el valor de `MOTIRUTA_DEMO_PASSWORD`).
+
+> **Producción:** cambia la contraseña demo, define `MOTIRUTA_DEMO_PASSWORD` antes del primer arranque, sirve la aplicación detrás de HTTPS y restringe `MOTIRUTA_ORIGINS` a tu dominio real.
 
 ---
 
-## Arquitectura propuesta
+## Uso
 
-Es una propuesta, no una decisión cerrada. Otra pila puede servir si cumple los mismos requisitos.
+1. Abre `http://127.0.0.1:3000/`.
+2. Inicia sesión con una cuenta demo.
+3. En **Control** selecciona ruta, sentido y punto de control; registra el paso de una buseta.
+4. En **Mapa en Vivo** observa la flota simulada o los pulsos GPS.
+5. En **Rutas y AMC** revisa/edita franjas y recalibra la velocidad media.
+6. En **Reportes** consulta indicadores y descarga GTFS o la planilla CSV.
 
-| Capa | Propuesta | Motivo |
+El botón de conexión de la barra superior permite simular pérdida de señal para probar la cola offline.
+
+### API principal
+
+| Método | Ruta | Descripción |
 |---|---|---|
-| Cliente | Aplicación web instalable (PWA), almacenamiento local y cola de sincronización | El punto de despacho puede no tener buena señal |
-| Mapas | MapLibre GL con datos de OpenStreetMap | Evita costos de licencias comerciales |
-| Backend | API REST y actualización en vivo (WebSocket o SSE) | Un planillero ve lo que registra otro |
-| Base de datos | PostgreSQL con PostGIS | Distancias y trazas de rutas |
-| Reloj | La hora oficial la fija el servidor | Evita registros con hora manipulada |
-| Seguridad | Roles, bitácora de cambios y protección de datos personales | Hay datos de conductores |
+| `POST` | `/api/auth/login` | Inicia sesión y devuelve un token Bearer. |
+| `GET` | `/api/auth/me` | Devuelve el usuario de la sesión. |
+| `POST` | `/api/auth/logout` | Revoca el token actual. |
+| `GET` | `/api/tiempo-servidor` | Hora del servidor (público). |
+| `GET` | `/api/eventos?token=…` | Stream SSE de cambios en vivo. |
+| `GET` | `/api/bootstrap` | Catálogos iniciales (filtrados por empresa). |
+| `GET` | `/api/control/estado` | Estado de un punto de control. |
+| `POST` | `/api/pasos` | Registra un paso (online). |
+| `POST` | `/api/pasos/sincronizar` | Sincroniza un lote offline. |
+| `PATCH` | `/api/pasos/:id` | Corrige hora/vehículo con auditoría. |
+| `POST` | `/api/pasos/:id/anular` | Anula un paso con auditoría. |
+| `POST` | `/api/viajes/despachar` | Despacha un viaje. |
+| `POST` | `/api/planillas/cerrar` | Cierra la planilla del turno. |
+| `POST` | `/api/novedades` | Registra una novedad. |
+| `GET` | `/api/rutas` | Catálogo de rutas, sentidos, relojes y franjas. |
+| `POST` | `/api/rutas/:id/config-intervalo` | Actualiza una franja horaria. |
+| `POST` | `/api/rutas/:id/relojes` | Agrega un reloj a un sentido. |
+| `POST` | `/api/rutas/:id/recalibrar` | Recalibra la velocidad con media móvil. |
+| `GET` | `/api/gps/flota` | Posiciones y trazados. |
+| `POST` | `/api/gps/pulso` | Reporta una posición GPS. |
+| `GET` | `/api/reportes/resumen` | Indicadores agregados. |
+| `GET` | `/api/export/gtfs` | Archivos GTFS. |
+| `GET` | `/api/export/planilla.csv` | Planilla en CSV. |
 
-### Modelo de datos
-
-`empresa`, `ruta`, `ruta_sentido`, `punto_control`, `config_intervalo`, `vehiculo`, `viaje`, `paso`, `novedad`, `usuario`.
-
-Conviene diseñar las tablas para exportar a **GTFS**. Su archivo `frequencies.txt` está pensado para rutas que operan por intervalo, y permitiría integrar las rutas con mapas de terceros o con el SETP.
-
-### Pantalla del planillero
-
-- Botones grandes, alto contraste y uso con una mano, a pleno sol.
-- Lista de vehículos esperados con su hora estimada y registro por placa o número de interno.
-- Semáforo por intervalo, con el valor en minutos.
-- Corrección de un registro equivocado en un toque.
-- Indicador visible de registros pendientes de sincronizar.
+Todas las rutas `/api/*` (salvo login y hora del servidor) requieren `Authorization: Bearer <token>`. Los roles limitan las operaciones: el planillero registra pasos; el despachador además despacha viajes; solo administradores y coordinador AMC cambian configuración. Las lecturas se restringen a la empresa del usuario, excepto para el coordinador AMC.
 
 ---
 
-## Plan de desarrollo
+## Datos y cálculos
 
-1. **MVP del planillero (sin GPS):** registro de pasos, intervalo contra el vehículo anterior, semáforo, planilla digital y modo sin conexión.
-2. **Configuración por ruta:** puntos de control con distancia desde el origen, intervalo objetivo por franja y velocidad esperada, sembrados con el CSV de datos base.
-3. **GPS del celular del conductor:** posición aproximada, hora estimada al siguiente punto y mapa.
-4. **Reportes:** puntualidad, rachas, tiempos por tramo y exportación para empresas y AMC.
+- `data/rutas_amc_calculo.csv` contiene **22 rutas sintéticas de demostración** generadas por `scripts/calculo_rutas_amc.mjs`.
+- De esas 22 rutas, **12 (54.5 %)** tienen intervalos de ida y vuelta que difieren más de 50 %.
+- Las fórmulas de tiempo de viaje, ciclo, flota e intervalo se implementan en `src/domain/intervalos.js`.
+- La base se siembra de forma idempotente con empresas, rutas, puntos de control, relojes, vehículos y cuentas demo.
 
-## Pendientes y vacíos
+## Pruebas
 
-| Pendiente | Acción |
-|---|---|
-| Texto de la Resolución 066 de 2026 y rutas vigentes | Derecho de petición al AMC (Ventanilla Única) |
-| Trazado geográfico de cada ruta | Pedir los archivos al AMC o trazar con GPS en campo |
-| Intervalos y velocidades actuales | Medir en campo en hora pico (6:30 a 7:30 a. m.), valle y fin de semana |
-| Función real del planillero y de los "relojes" | Entrevistar a 3 o 4 planilleros y ver planillas reales |
-| Horario diario de operación | Preguntar a las empresas |
-| Rutas por nombre frente a rutas por código | Pedir al AMC la tabla de equivalencias |
+```bash
+npm test
+```
 
-## Fuentes
+La suite cubre clasificación de intervalos, recálculo de secuencia, fórmulas AMC, recalibración, GTFS y una integración HTTP con autenticación, idempotencia, sincronización offline, auditoría y exportaciones.
 
-- Diagnóstico Etapa II, Plan de Movilidad Sostenible y Segura del AMC (Tablas 5-5 a 5-14 y 5-18): cucuta.gov.co
-- PMSS Tomo 1 e infografía del SETP: cucuta.gov.co
-- Área Metropolitana de Cúcuta: amc.gov.co
-- La Opinión, cobertura de tarifas y rutas de busetas: laopinion.co
-- Artículo de la UFPS sobre un sistema de información de rutas del AMC: acofipapers.org
+---
 
-## Cómo contribuir
+## Estructura
 
-1. Crea una rama a partir de `main`.
-2. Haz cambios pequeños y descríbelos en el commit.
-3. Abre un pull request y pide revisión a alguien del equipo.
+```
+src/
+  auth/          Contraseñas (scrypt) y sesiones (tokens opacos)
+  db/            Esquema SQLite, semilla y consultas
+  domain/        Fórmulas puras de intervalos, ETA, GTFS
+  server.js      Servidor HTTP, rutas, SSE y simulador
+public/
+  index.html     Shell de la aplicación
+  js/            Cliente API, vistas, cola offline y utilidades
+  styles.css     Temas claro, sol pleno y oscuro
+tests/           Pruebas con node:test
+data/            CSV base y base SQLite local (ignorada por git)
+scripts/         Generación del CSV de rutas
+```
 
-Si cambias un dato de rutas, indica la fuente y la fecha en el pull request.
+## Limitaciones conocidas
 
-## Licencia
-
-Por definir.
+- El CSV de rutas es demostrativo; no pretende reproducir el universo completo de rutas del AMC.
+- El mapa dibuja los puntos de control en SVG; no integra teselas ni un SIG real.
+- La posición GPS del conductor es aproximada y no sustituye un dispositivo certificado.
+- SQLite está pensado para una instancia única; para varias réplicas se necesita un motor cliente-servidor.
